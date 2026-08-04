@@ -1,253 +1,335 @@
-# Physics-Informed Digital Twin & Explainable AI for Solar Power Generation Forecasting and Fault Diagnostics
+# ☀️ Physics-Informed Digital Twin & Explainable AI for Solar Power Generation
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Framework-PyTorch_XGBoost](https://img.shields.io/badge/Framework-PyTorch%20%7C%20XGBoost-orange.svg)](https://pytorch.org/)
-[![Domain-Solar_Energy_Digital_Twin](https://img.shields.io/badge/Domain-Solar%20Energy%20%26%20Digital%20Twin-green.svg)](#)
-[![Target-Q1_Journal](https://img.shields.io/badge/Target-Q1%20Publication-purple.svg)](#)
+[![PyTorch](https://img.shields.io/badge/Framework-PyTorch%202.1%2B-orange.svg)](https://pytorch.org/)
+[![XGBoost](https://img.shields.io/badge/ML-XGBoost%20%7C%20LightGBM%20%7C%20RF-yellow.svg)](https://xgboost.readthedocs.io/)
+[![SHAP](https://img.shields.io/badge/XAI-SHAP-blueviolet.svg)](https://shap.readthedocs.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#)
 
 ---
 
-## 📌 Executive Summary
+## 📌 Overview
 
-This repository contains the methodology, theoretical blueprint, code architecture, and analytical workflows for developing a **Physics-Informed Digital Twin (PI-DT)** of a grid-connected photovoltaic (PV) solar power plant. Utilizing the Kaggle **Solar Power Generation Dataset** (comprising generation and weather sensor data from Plant 1 and Plant 2 over a 34-day monitoring period), this project bridges **first-principles physical modeling**, **state-of-the-art machine learning / deep learning**, and **Explainable AI (SHAP)**.
+A fully implemented, end-to-end **Physics-Informed Digital Twin (PI-DT)** framework for grid-connected photovoltaic (PV) solar power plants. The system fuses **first-principles physics modelling**, **classical ML / deep learning forecasting**, an **adaptive closed-loop digital twin engine**, and **SHAP-based explainability** into a single automated pipeline.
 
-The framework provides:
-1. **Accurate Power Forecasting**: Utilizing sequence-to-sequence neural architectures (LSTM, GRU) and gradient boosted trees (XGBoost, LightGBM).
-2. **First-Principles Physics Grounding**: Modeling irradiance-to-power efficiency and panel thermal behavior ($T_{\text{module}}$).
-3. **Digital Twin Anomaly Detection**: Continuous residual auditing ($\Delta P = P_{\text{expected}} - P_{\text{actual}}$) to detect panel degradation, soiling, shading, and inverter trip faults.
-4. **Q1 Journal Interpretability**: Global and local feature attributions via SHAP (SHapley Additive exPlanations).
+Dataset: [Kaggle Solar Power Generation Dataset](https://www.kaggle.com/datasets/anikannal/solar-power-generation-data) — generation and weather sensor data from **Plant 1** and **Plant 2** over a 34-day monitoring period.
 
----
+### What this project delivers
 
-## 📖 The Story of the System: How It Works & What Happens
-
-Imagine a multi-megawatt solar power plant spanning hundreds of acres. Thousands of photovoltaic panels feed into 22 central inverters. Every 15 minutes, weather stations capture solar irradiance, ambient temperature, and panel heat, while inverters log DC power, AC power, and yield.
-
-```
-       ┌────────────────────────┐      ┌────────────────────────┐
-       │ Weather Sensor Data    │      │ Inverter Generation Data│
-       │  - Irradiance (G)      │      │  - DC Power & AC Power │
-       │  - Module Temp (Tm)    │      │  - Daily & Total Yield │
-       │  - Ambient Temp (Ta)   │      │  - 22 Inverter Keys    │
-       └───────────┬────────────┘      └───────────┬────────────┘
-                   │                               │
-                   ▼                               ▼
-       ┌────────────────────────────────────────────────────────┐
-       │             Step 1: Data Preprocessing & Alignment      │
-       │    - Timestamp standardization & 15-min resample      │
-       │    - Merging weather vector onto 22 inverter streams   │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                   ┌───────────────┴───────────────┐
-                   ▼                               ▼
-       ┌───────────────────────┐       ┌───────────────────────┐
-       │ Step 2: Physical Twin │       │ Step 3: AI Machine    │
-       │  Single-diode thermal │       │  Learning / DL Twin   │
-       │  energy balance model │       │ (XGBoost, LSTM, GRU)  │
-       └───────────┬───────────┘       └───────────┬───────────┘
-                   │                               │
-                   └───────────────┬───────────────┘
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │   Step 4: Physics-Informed Hybrid Digital Twin Engine   │
-       │    P_expected(t) vs P_actual(t) Continuous Auditing    │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │        Step 5: Fault Detection & Anomaly Classifier     │
-       │  - Soiling / Dust Accumulation    - Inverter Trip      │
-       │  - Partial Shading                - Degradation       │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │   Step 6: Explainable AI & Q1 Performance Evaluation  │
-       │  - Metrics: RMSE, MAE, MAPE, R²                        │
-       │  - SHAP summary, dependence & waterfall plots         │
-       └────────────────────────────────────────────────────────┘
-```
-
-### The Operational Narrative:
-1. **The Sunlight Hits the Sensors**: As dawn breaks, irradiance $G(t)$ increases. The physical model uses heat balance dynamics to compute the expected module temperature $T_m$ and theoretical AC power $P_{\text{phys}}(t)$.
-2. **The AI Models Predict the Yield**: Concurrently, trained deep learning models (LSTM/GRU) process temporal sequences (irradiance, past yield, temperature, time-of-day features) to output predicted power $P_{\text{AI}}(t)$.
-3. **The Digital Twin Audits Plant Health**: The Digital Twin compares actual output $P_{\text{actual}}(t)$ against expected output $P_{\text{expected}}(t)$.
-   - **Normal State**: $P_{\text{actual}} \approx P_{\text{expected}}$. Residual is minimal.
-   - **Soiling / Dust**: $P_{\text{actual}}$ sags below $P_{\text{expected}}$ during peak irradiance hours ($G > 600 \text{ W/m}^2$).
-   - **Inverter Failure**: AC power drops to zero while solar irradiance remains high.
-   - **Panel Degradation**: Progressive downward drift in power output over time relative to irradiance.
-4. **SHAP Explains the Root Cause**: SHAP attributions highlight whether performance drop is driven by high module heat ($T_m$), low irradiance ($G$), or an abnormal inverter conversion metric.
+| Capability | Description |
+|---|---|
+| 🌡️ **Physics Modelling** | NOCT thermal model + STC temperature-corrected DC/AC power (IEC 61215) |
+| 🤖 **ML Forecasting** | XGBoost, LightGBM, Random Forest with RMSE / MAE / MAPE / R² benchmarking |
+| 🧠 **Deep Learning** | PyTorch LSTM & GRU sequence forecasters (seq_len=16, GPU-accelerated) |
+| 🔍 **Digital Twin** | Residual auditing per inverter with 5-state fault classification |
+| 🔄 **Adaptive Twin** | Page-Hinkley drift detection + online physics/ML recalibration |
+| 📊 **Explainability** | SHAP summary, dependence & waterfall plots (Q1 publication quality) |
+| 📝 **Reporting** | Auto-generated DOCX/PDF reports via `generate_docx_report.py` |
 
 ---
 
-## 📊 Dataset Structure & Data Preprocessing Pipeline
-
-The project utilizes four primary datasets collected across two distinct solar plants (`Plant 1` and `Plant 2`):
-
-| File Name | Record Count | Key Features | Primary Role |
-| :--- | :--- | :--- | :--- |
-| `Plant_1_Generation_Data.csv` | ~68,780 | `DATE_TIME`, `PLANT_ID`, `SOURCE_KEY` (Inverter ID), `DC_POWER`, `AC_POWER`, `DAILY_YIELD`, `TOTAL_YIELD` | Plant 1 Generation Target |
-| `Plant_1_Weather_Sensor_Data.csv` | ~3,184 | `DATE_TIME`, `PLANT_ID`, `SOURCE_KEY` (Sensor ID), `AMBIENT_TEMPERATURE`, `MODULE_TEMPERATURE`, `IRRADIATION` | Plant 1 Environmental Drivers |
-| `Plant_2_Generation_Data.csv` | ~67,698 | Same schema as Plant 1 Generation Data | Plant 2 Generation Target |
-| `Plant_2_Weather_Sensor_Data.csv` | ~3,259 | Same schema as Plant 1 Weather Sensor Data | Plant 2 Environmental Drivers |
-
-### Data Cleaning & Merging Strategy
-- **Timestamp Harmonization**:
-  - `Generation_Data.csv` uses format `DD-MM-YYYY HH:MM` (e.g., `15-05-2020 00:00`).
-  - `Weather_Sensor_Data.csv` uses format `YYYY-MM-DD HH:MM:SS` (e.g., `2020-05-15 00:00:00`).
-  - Both datasets are parsed into standardized `datetime64[ns]` objects and aligned on 15-minute intervals.
-- **Multivariate Inverter Merging**:
-  - Weather data is collected at plant-level sensor units (`SOURCE_KEY` = `HmiyD2TTLFNqkNe` for Plant 1).
-  - Weather features (`IRRADIATION`, `AMBIENT_TEMPERATURE`, `MODULE_TEMPERATURE`) are inner-joined with inverter-level generation data on `DATE_TIME`.
-- **Feature Engineering**:
-  - **Temporal Features**: Hour of day, Day of year, Sine/Cosine cyclically encoded time components (`sin_hour`, `cos_hour`).
-  - **Thermal Delta**: $\Delta T = T_{\text{module}} - T_{\text{ambient}}$.
-  - **Inverter Efficiency**: $\eta_{\text{inv}} = \frac{P_{\text{AC}}}{P_{\text{DC}}}$ (filtered for $P_{\text{DC}} > 0$).
-  - **Lagged & Rolling Features**: 15-min, 1-hour, and 24-hour lag windows for time-series forecasting.
-
----
-
-## ☀️ Physics-Based PV Modeling (First Principles)
-
-The physical model computes theoretical power output $P_{\text{phys}}$ as a function of incident solar radiation and panel thermal behavior:
-
-### 1. Panel Temperature Dynamics (NOCT Formula)
-$$T_{\text{module}} = T_{\text{ambient}} + G \cdot \left( \frac{\text{NOCT} - 20}{800} \right)$$
-where $\text{NOCT}$ (Nominal Operating Cell Temperature) is typically $45^\circ\text{C}$.
-
-### 2. Temperature-Corrected DC Power Equation
-$$P_{\text{DC, phys}} = P_{STC} \cdot \left(\frac{G}{G_{STC}}\right) \cdot \left[ 1 + \gamma \cdot (T_{\text{module}} - T_{STC}) \right]$$
-- $P_{STC}$: Rated peak power output at Standard Test Conditions ($1000 \text{ W/m}^2$, $25^\circ\text{C}$).
-- $G_{STC} = 1000 \text{ W/m}^2$.
-- $\gamma \approx -0.004 / ^\circ\text{C}$ (PV temperature coefficient).
-
-### 3. AC Conversion Equation
-$$P_{\text{AC, phys}} = P_{\text{DC, phys}} \cdot \eta_{\text{inv}}(P_{\text{DC, phys}})$$
-
----
-
-## 🤖 Machine Learning & Deep Learning Architectures
-
-We implement and evaluate a hierarchy of data-driven models:
-
-### 1. Classical Tree-Based Models
-- **XGBoost (Extreme Gradient Boosting)**: Tuned with max depth, learning rate, subsample ratio, and tree estimators.
-- **LightGBM & Random Forest**: Fast gradient boosting for tabular baseline benchmarks.
-
-### 2. Deep Learning Sequence Models
-- **LSTM (Long Short-Term Memory)**: Captures non-linear dependencies across time windows ($T-4 \dots T$).
-- **GRU (Gated Recurrent Unit)**: Streamlined recurrent neural architecture for fast convergence on temporal sequences.
-
-### 3. Physics-Informed Machine Learning (PIML / PINN Loss)
-Custom loss function enforcing energy conservation physical constraints:
-$$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{MSE}}(Y_{\text{pred}}, Y_{\text{actual}}) + \lambda \cdot \max(0, Y_{\text{pred}} - P_{\text{phys, max}})$$
-where $\lambda$ penalizes predictions exceeding theoretical physical limits.
-
----
-
-## 🔄 Digital Twin Engine & Continuous Fault Diagnostics
-
-The Physics-Informed Digital Twin maintains a continuous health audit of every inverter:
-
-```
-Residual R(t) = P_expected(t) - P_actual(t)
-```
-
-| Fault State | Signature Condition | Physical Mechanism |
-| :--- | :--- | :--- |
-| **Normal Operation** | $\|R(t)\| \le 3\sigma$ | System running optimal |
-| **Soiling / Dust** | $R(t) > \delta_{\text{soiling}}$ during high $G(t)$ | Dust blocks optical irradiance |
-| **Partial Shading** | Sudden transient spike in $R(t)$ for specific inverter | Cloud cover or physical obstruction |
-| **Inverter Failure** | $P_{\text{actual}} = 0$ while $G(t) > 200 \text{ W/m}^2$ | Grid disconnection / trip |
-| **Panel Degradation** | Monotonic upward slope in weekly mean $\bar{R}(t)$ | Aging cells / EVA yellowing |
-
----
-
-## 📈 Model Evaluation Metrics & SHAP Interpretability
-
-### Performance Metrics
-1. **Root Mean Squared Error (RMSE)**:
-   $$\text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2}$$
-2. **Mean Absolute Error (MAE)**:
-   $$\text{MAE} = \frac{1}{N} \sum_{i=1}^{N} |y_i - \hat{y}_i|$$
-3. **Mean Absolute Percentage Error (MAPE)**:
-   $$\text{MAPE} = \frac{100\%}{N} \sum_{i=1}^{N} \left| \frac{y_i - \hat{y}_i}{y_i} \right| \quad (y_i \neq 0)$$
-4. **Coefficient of Determination ($R^2$)**:
-   $$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$$
-
-### Explainable AI (SHAP Framework)
-To meet Q1 publication standards, SHAP analysis explains feature dynamics:
-- **Summary Plots**: Ranks global impact of `IRRADIATION`, `MODULE_TEMPERATURE`, `AMBIENT_TEMPERATURE`, and time features.
-- **Dependence Plots**: Illustrates non-linear interactions between Module Temperature and Power Output.
-- **Waterfall / Force Plots**: Analyzes individual inverter predictions during abnormal operational events.
-
----
-
-## 📁 Recommended Repository Structure
+## 📂 Repository Structure
 
 ```
 solar-digital-twin/
 │
-├── README.md                           # Project Master Documentation & Journal Blueprint
-├── requirements.txt                     # Python Dependencies (torch, xgboost, shap, etc.)
+├── README.md                           # Project documentation
+├── requirements.txt                    # Python dependencies
+├── .gitignore                          # Git ignore rules
 │
-├── data/                               # Dataset Storage
-│   ├── Plant_1_Generation_Data.csv
-│   ├── Plant_1_Weather_Sensor_Data.csv
-│   ├── Plant_2_Generation_Data.csv
-│   └── Plant_2_Weather_Sensor_Data.csv
+├── run_pipeline.py                     # ⚡ Main pipeline runner (both plants)
+├── run_full_pipeline.py                # Alternative full pipeline script
+├── generate_docx_report.py             # Auto DOCX/PDF report generator
+├── verify_env.py                       # Environment / dependency checker
 │
-├── src/                                # Core Source Code Package
+├── src/                                # Core source package
 │   ├── __init__.py
-│   ├── preprocessing.py                # Timestamp parsing, resample, merging, lagging
-│   ├── physics_model.py                # Thermal & Photovoltaic mathematical equations
-│   ├── ml_models.py                    # XGBoost, LightGBM, Random Forest trainers
-│   ├── dl_models.py                    # PyTorch LSTM & GRU architectures
-│   ├── digital_twin.py                 # Residual analysis & fault diagnosis engine
-│   └── explainability.py               # SHAP interpreter & visualizer
+│   ├── preprocessing.py                # Timestamp parsing, resampling, feature engineering
+│   ├── physics_model.py                # NOCT thermal + STC DC/AC physics model
+│   ├── ml_models.py                    # XGBoost, LightGBM, Random Forest forecasters
+│   ├── dl_models.py                    # PyTorch LSTM & GRU architectures + training loop
+│   ├── digital_twin.py                 # Residual analysis, fault classifier, health index, RUL
+│   ├── adaptive_digital_twin.py        # Closed-loop adaptive twin with drift detection
+│   └── explainability.py              # SHAP interpreter & plot generator
 │
-├── notebooks/                          # Interactive Research Notebooks
+├── notebooks/                          # Step-by-step Jupyter research notebooks
 │   ├── 01_EDA_and_Preprocessing.ipynb
 │   ├── 02_Physics_Model_Calibration.ipynb
 │   ├── 03_ML_DL_Model_Benchmarking.ipynb
 │   ├── 04_Digital_Twin_Fault_Detection.ipynb
 │   └── 05_SHAP_Interpretability_Journal_Figs.ipynb
 │
-└── results/                            # Publication Artifacts
-    ├── figures/                        # High-resolution vector plots (300+ DPI)
-    └── tables/                         # Comparative evaluation tables (LaTeX/Markdown)
+├── results/                            # Auto-generated outputs
+│   ├── figures/                        # All plots (PNG, 300 DPI)
+│   ├── tables/                         # Metrics & SHAP tables (CSV / Markdown)
+│   └── models/                         # Saved model checkpoints (.joblib / .pt)
+│
+├── reports/                            # Generated DOCX & PDF reports
+│
+├── Plant_1_Generation_Data.csv         # Inverter generation data — Plant 1
+├── Plant_1_Weather_Sensor_Data.csv     # Weather sensor data — Plant 1
+├── Plant_2_Generation_Data.csv         # Inverter generation data — Plant 2
+└── Plant_2_Weather_Sensor_Data.csv     # Weather sensor data — Plant 2
 ```
 
 ---
 
-## 🚀 Step-by-Step Execution Guide
+## 📊 Dataset
 
-### 1. Environment Setup
+Four CSV files covering two solar plants over 34 days at **15-minute resolution**:
+
+| File | Records | Key Columns |
+|---|---|---|
+| `Plant_1_Generation_Data.csv` | ~68,780 | `DATE_TIME`, `SOURCE_KEY` (22 inverters), `DC_POWER`, `AC_POWER`, `DAILY_YIELD`, `TOTAL_YIELD` |
+| `Plant_1_Weather_Sensor_Data.csv` | ~3,184 | `DATE_TIME`, `IRRADIATION`, `AMBIENT_TEMPERATURE`, `MODULE_TEMPERATURE` |
+| `Plant_2_Generation_Data.csv` | ~67,698 | Same schema as Plant 1 |
+| `Plant_2_Weather_Sensor_Data.csv` | ~3,259 | Same schema as Plant 1 |
+
+### Feature Engineering (`preprocessing.py`)
+
+- **Timestamp harmonisation** — both date formats parsed to `datetime64[ns]` and aligned at 15-min intervals
+- **Inner-join merge** — plant-level weather features broadcast onto 22 inverter data streams
+- **Temporal features** — hour, day-of-year, `sin_hour` / `cos_hour` cyclic encoding
+- **Thermal delta** — `ΔT = T_module − T_ambient`
+- **Inverter efficiency** — `η_inv = P_AC / P_DC` (filtered for `P_DC > 0`)
+- **Lag & rolling windows** — 15-min, 1-hour, 24-hour lags for time-series forecasting
+
+---
+
+## ☀️ Physics Model (`src/physics_model.py`)
+
+Implements `PhysicsModel` — a single-diode / NOCT model per IEC 61215 / IEEE 1513.
+
+### 1 · Module Temperature (NOCT)
+$$T_{\text{module}} = T_{\text{ambient}} + G \cdot \frac{\text{NOCT} - 20}{800}$$
+
+### 2 · Temperature-Corrected DC Power
+$$P_{\text{DC}} = P_{\text{STC}} \cdot \frac{G}{G_{\text{STC}}} \cdot \left[1 + \gamma \cdot (T_{\text{module}} - T_{\text{STC}})\right] \cdot f_{\text{soiling}}$$
+
+| Parameter | Default | Description |
+|---|---|---|
+| `P_stc` | auto-calibrated | Rated peak power at STC |
+| `G_stc` | 1000 W/m² | Reference irradiance |
+| `T_stc` | 25 °C | Reference cell temperature |
+| `NOCT` | 45 °C | Nominal Operating Cell Temperature |
+| `gamma` | −0.004 / °C | Power temperature coefficient (c-Si) |
+| `eta_inv` | 0.96 | Fallback inverter efficiency |
+
+### 3 · AC Conversion
+$$P_{\text{AC}} = P_{\text{DC}} \cdot \eta_{\text{inv}}(t)$$
+
+Measured per-row `inv_efficiency` is used when available; falls back to the nominal value.  
+`calibrate_P_stc()` auto-scales `P_stc` to match plant-level mean output.
+
+---
+
+## 🤖 Machine Learning (`src/ml_models.py`)
+
+All models share a common `BaseForecaster` interface and persist weights to `results/models/`.
+
+| Model | Class | Notes |
+|---|---|---|
+| XGBoost | `XGBoostForecaster` | Tuned depth, learning rate, subsample |
+| LightGBM | `LightGBMForecaster` | Fast gradient boosting baseline |
+| Random Forest | `RandomForestForecaster` | Ensemble baseline |
+
+Run all three at once:
+```python
+from src.ml_models import benchmark_all
+ml_results = benchmark_all(train_df, test_df, feat_cols, plant_id=1)
+```
+
+---
+
+## 🧠 Deep Learning (`src/dl_models.py`)
+
+PyTorch sequence models trained on GPU when available.
+
+| Model | Class | Architecture |
+|---|---|---|
+| LSTM | `LSTMForecaster` | 2-layer LSTM, hidden=128, dropout=0.2 |
+| GRU | `GRUForecaster` | 2-layer GRU, hidden=128, dropout=0.2 |
+
+```python
+from src.dl_models import SolarSequenceDataset, LSTMForecaster, train_dl_model, evaluate_dl
+
+train_ds = SolarSequenceDataset(train_df, feat_cols, scaler=scaler, seq_len=16)
+model = LSTMForecaster(input_size=len(feat_cols))
+model, _ = train_dl_model(model, train_ds, test_ds, epochs=60, batch_size=256)
+```
+
+### Physics-Informed Loss
+$$\mathcal{L} = \mathcal{L}_{\text{MSE}} + \lambda \cdot \max(0,\ \hat{y} - P_{\text{phys,max}})$$
+
+---
+
+## 🔍 Digital Twin (`src/digital_twin.py`)
+
+`DigitalTwin` continuously audits every inverter stream:
+
+```
+R(t) = P_expected(t) − P_actual(t)
+```
+
+| Fault State | Detection Condition | Physical Cause |
+|---|---|---|
+| ✅ **Normal** | `|R(t)| ≤ 3σ` | Optimal operation |
+| 🟡 **Soiling / Dust** | `R(t) > δ_soiling` during `G > 600 W/m²` | Dust blocks irradiance |
+| 🟠 **Partial Shading** | Transient spike in `R(t)` for specific inverter | Cloud / obstruction |
+| 🔴 **Inverter Failure** | `P_actual = 0` while `G > 200 W/m²` | Grid trip / disconnect |
+| 🟣 **Degradation** | Monotonic upward drift in weekly `R̄(t)` | Aging cells / EVA yellowing |
+
+Additional outputs:
+- **Health Index** per inverter
+- **Remaining Useful Life (RUL)** estimate
+- **Maintenance recommendations**
+- Fault distribution & residual plots saved to `results/figures/`
+
+---
+
+## 🔄 Adaptive Digital Twin (`src/adaptive_digital_twin.py`)
+
+`AdaptiveDigitalTwin` extends the static twin with a **self-learning closed-loop**:
+
+1. **Statistical Drift Detection** — Page-Hinkley / CUSUM test on the residual stream
+2. **Online Physics Recalibration** — dynamically updates `η_inv(t)` and `P_STC(t)` as soiling/degradation accumulates
+3. **Incremental ML Retraining** — retrains the XGBoost forecaster when drift exceeds threshold
+4. **Performance Comparison** — Static DT vs. Adaptive DT residual variance benchmarking
+
+```python
+from src.adaptive_digital_twin import AdaptiveDigitalTwin
+adt = AdaptiveDigitalTwin(df, drift_window_days=5, drift_sigma_thresh=2.5, recalibrate_interval_days=7)
+adt.run_adaptive_loop(plant_id=1)
+```
+
+---
+
+## 📈 Metrics & Explainability
+
+### Evaluation Metrics
+| Metric | Formula |
+|---|---|
+| RMSE | $\sqrt{\frac{1}{N}\sum(y_i - \hat{y}_i)^2}$ |
+| MAE | $\frac{1}{N}\sum|y_i - \hat{y}_i|$ |
+| MAPE | $\frac{100\%}{N}\sum\left|\frac{y_i - \hat{y}_i}{y_i}\right|$ |
+| R² | $1 - \frac{\sum(y_i - \hat{y}_i)^2}{\sum(y_i - \bar{y})^2}$ |
+
+### SHAP Explainability (`src/explainability.py`)
+- **Summary plots** — global feature importance ranking
+- **Dependence plots** — non-linear interactions (e.g., `MODULE_TEMPERATURE` × power output)
+- **Waterfall / force plots** — individual inverter event analysis
+
+---
+
+## 🚀 Quick Start
+
+### 1. Clone & Setup
+
 ```bash
-# Navigate to dataset directory
-cd c:\Users\rAHUL\Downloads\Dataset\Dataset
+git clone https://github.com/your-username/solar-digital-twin.git
+cd solar-digital-twin
 
-# Create virtual environment
 python -m venv venv
-venv\Scripts\activate
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
 
-# Install required Python packages
-pip install numpy pandas matplotlib seaborn scikit-learn xgboost lightgbm torch shap
+pip install -r requirements.txt
 ```
 
-### 2. Implementation Workflow
-1. Run Data Preprocessing (`preprocessing.py` or Notebook 01) to align weather sensors with 22 inverter data streams.
-2. Formulate Physics-based PV model (`physics_model.py`) for theoretical reference curve $P_{\text{phys}}$.
-3. Train XGBoost, LSTM, and GRU models (`ml_models.py` & `dl_models.py`) to predict actual output $P_{\text{actual}}$.
-4. Run Digital Twin diagnostics (`digital_twin.py`) to compute residuals and flag faults.
-5. Generate SHAP explanations (`explainability.py`) for paper figures.
+Verify your environment:
+```bash
+python verify_env.py
+```
+
+### 2. Run the Full Pipeline
+
+```bash
+# Both plants — all steps
+python run_pipeline.py
+
+# Single plant
+python run_pipeline.py --plant 1
+
+# Skip deep learning (much faster)
+python run_pipeline.py --skip-dl
+
+# Skip SHAP
+python run_pipeline.py --skip-shap
+
+# Custom DL epochs
+python run_pipeline.py --epochs 100
+```
+
+### 3. Pipeline Steps (Automated)
+
+```
+[1/5]  Preprocessing & Feature Engineering
+[2/5]  Physics Model Calibration (P_stc auto-calibration)
+[3/5]  Classical ML Models (XGBoost, LightGBM, RF)
+[4/5]  Deep Learning (LSTM & GRU) — GPU if available
+[5/5]  Digital Twin Diagnostics + Adaptive Closed-Loop
+[6/6]  SHAP Explainability Figures
+```
+
+### 4. Explore with Notebooks
+
+```bash
+jupyter notebook notebooks/
+```
+
+| Notebook | Content |
+|---|---|
+| `01_EDA_and_Preprocessing` | Exploratory data analysis, cleaning, feature engineering |
+| `02_Physics_Model_Calibration` | NOCT / STC parameter fitting and validation |
+| `03_ML_DL_Model_Benchmarking` | Full model comparison table |
+| `04_Digital_Twin_Fault_Detection` | Residual plots and fault flag walkthrough |
+| `05_SHAP_Interpretability_Journal_Figs` | Publication-quality SHAP figures |
+
+### 5. Generate Report
+
+```bash
+python generate_docx_report.py
+```
+Outputs a formatted DOCX / PDF report to `reports/`.
 
 ---
 
-## 🎓 Q1 Journal Publication Checklist
+## 📦 Dependencies
 
-- [x] **Novelty**: Fusing first-principles PV physics with deep sequence models (LSTM/GRU) and Explainable AI (SHAP) for digital twins.
-- [x] **Data Integrity**: Unified cleaning pipeline handling dual-plant multi-inverter time-series datasets.
-- [x] **Benchmarking**: Evaluation across metrics ($RMSE, MAE, MAPE, R^2$) with multi-model comparison.
-- [x] **Digital Twin**: Virtual plant shadowing with real-time fault diagnostic capability.
-- [x] **Explainability**: Model interpretability plots meeting high Q1 journal reviewer standards.
+```
+numpy>=1.24       pandas>=2.0       matplotlib>=3.7
+seaborn>=0.12     scikit-learn>=1.3 scipy>=1.11
+xgboost>=2.0      lightgbm>=4.0     torch>=2.1
+shap>=0.43        joblib>=1.3       tqdm>=4.65
+jupyter>=1.0      ipykernel>=6.25   nbformat>=5.9
+```
+
+Install all:
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 📋 Outputs
+
+All generated files are committed to version control:
+
+| Location | Contents |
+|---|---|
+| `results/figures/` | Residual plots, fault distributions, SHAP plots (PNG) |
+| `results/tables/` | Metrics tables (CSV), SHAP feature ranking |
+| `results/models/` | Saved model weights (`.joblib`, `.pt`) |
+| `reports/` | Generated DOCX / PDF reports |
+
+---
+
+## 🎓 Publication Checklist
+
+- [x] **Novelty** — Adaptive closed-loop PI-DT fusing NOCT physics, LSTM/GRU deep learning, and online drift detection
+- [x] **Data Integrity** — Unified cleaning pipeline for dual-plant multi-inverter 15-min time-series
+- [x] **Benchmarking** — RMSE, MAE, MAPE, R² across 5 model classes with temporal train/test split
+- [x] **Digital Twin** — Per-inverter residual auditing with 5-state fault classification + RUL estimation
+- [x] **Adaptive Learning** — Page-Hinkley drift detection + incremental XGBoost recalibration
+- [x] **Explainability** — SHAP summary, dependence, and waterfall plots meeting Q1 reviewer standards
+- [x] **Reproducibility** — Single-command pipeline (`run_pipeline.py`) with fixed seeds and saved models
