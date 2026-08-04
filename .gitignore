@@ -76,16 +76,12 @@ ipython_config.py
 # ──────────────────────────────────────────
 # Generated reports & results
 # ──────────────────────────────────────────
-reports/
-results/
-*.pdf
-*.docx
-*.xlsx
+# reports/ and results/ folders are tracked (not ignored)
 *.pptx
-*.html
 
 # Keep images tracked
 # (png, jpg, jpeg, gif, svg, webp, bmp, ico are NOT ignored)
+
 
 # ──────────────────────────────────────────
 # ML / Model artefacts
